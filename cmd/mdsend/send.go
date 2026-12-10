@@ -155,6 +155,7 @@ func cmdSend(ctx context.Context, c *cli.Command) (err error) {
 				if errors.Is(params.Err, mailer.ErrLimitExceeded) {
 					logger.Log(ctx, slog.LevelInfo, "shutting down the service because the sending limit was reached")
 				}
+				err = errors.Join(err, router.Close())
 				// cancel the context to stop the wait group
 				// and execute the deferred router close
 				cancel()

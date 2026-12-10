@@ -31,6 +31,7 @@ Send markdown files as electronic mail. Maintain mailing lists as templated text
     - [x] MailJet
     - [x] EmailLabs
     - [x] PurelyMail
+    - [ ] https://emails.sh/
     - [ ] HubSpot? (smtp.hubapi.com)
 
 SMTP relay is often more robust than the provider API. For example, Resend API does not support multi-value headers, but its SMTP relay does.
@@ -93,6 +94,8 @@ Mdsend is under active development. Version 1.0.0 is expected by the end of 2026
 <details>
   <summary><strong>This</strong> is the list of planned features. ↩</summary>
 
+- [ ] improve address field: recognize files when there is no "@" in the string - the local paths without "./" are not detected
+- [ ] add Bubble Tea CLI controller for the Queue
 - [ ] service package with HTTP unsubscribe endpoint package
 - [ ] Queue clean up scanner - should be first added to sqlite Watermill driver.
 - [ ] Sending message with scheduling delay (instead of only queuing) should prompt a confirmation.

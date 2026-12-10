@@ -137,22 +137,22 @@ func TestMixedMessageEncoding(t *testing.T) {
 	b := &bytes.Buffer{}
 	err := NewWriter(newMockAttachmentRepository(
 		mdsend.Attachment{
-			Name:        "cat.jpg",
+			Name:        "cat_1.jpg",
 			Hash:        "string",
 			ContentType: ContentTypeImageJPEG,
-			Content:     internal.Cat,
+			Content:     internal.Cat1,
 		},
 		mdsend.Attachment{
-			Name:        "panda.jpg",
+			Name:        "cat_2.jpg",
 			Hash:        "string1",
 			ContentType: ContentTypeImageJPEG,
-			Content:     internal.Panda,
+			Content:     internal.Cat2,
 		},
 		mdsend.Attachment{
-			Name:        "chamillion.jpg",
+			Name:        "cat_3.jpg",
 			Hash:        "string2",
 			ContentType: ContentTypeImageJPEG,
-			Content:     internal.Chamillion,
+			Content:     internal.Cat3,
 		},
 	), entropy).Write(t.Context(), b, mdsend.Message{
 		From:    mail.Address{Name: "Sender", Address: "sender@example.com"},
@@ -219,23 +219,23 @@ func TestRelatedMessageEncoding(t *testing.T) {
 	b := &bytes.Buffer{}
 	err := NewWriter(newMockAttachmentRepository(
 		mdsend.Attachment{
-			Name:        "cat.jpg",
+			Name:        "cat_1.jpg",
 			Hash:        "string",
 			ContentID:   "cat@gmail.com",
 			ContentType: ContentTypeImageJPEG,
-			Content:     internal.Cat,
+			Content:     internal.Cat1,
 		},
 		mdsend.Attachment{
-			Name:        "panda.jpg",
+			Name:        "cat_2.jpg",
 			Hash:        "string1",
 			ContentType: ContentTypeImageJPEG,
-			Content:     internal.Panda,
+			Content:     internal.Cat2,
 		},
 		mdsend.Attachment{
-			Name:        "chamillion.jpg",
+			Name:        "cat_3.jpg",
 			Hash:        "string2",
 			ContentType: ContentTypeImageJPEG,
-			Content:     internal.Chamillion,
+			Content:     internal.Cat3,
 		},
 	), entropy).Write(t.Context(), b, mdsend.Message{
 		From:    mail.Address{Name: "Sender", Address: "sender@example.com"},

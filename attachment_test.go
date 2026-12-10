@@ -28,10 +28,10 @@ func TestAttachments(t *testing.T) {
 		ContentID   string
 		ContentType string
 	}{
-		{Name: "cat.jpg", ContentID: "", ContentType: "image/jpeg"},
+		{Name: "cat_1.jpg", ContentID: "", ContentType: "image/jpeg"},
 		{Name: "attachment.txt", ContentID: "", ContentType: "text/plain; charset=utf-8"},
-		{Name: "chamillion.jpg", ContentID: "hydNeKLUx3Y@test.com", ContentType: "image/jpeg"},
-		{Name: "panda.jpg", ContentID: "S2EnMRZNrA7@test.com", ContentType: "image/jpeg"},
+		{Name: "cat_3.jpg", ContentID: "3jAvq1CBPZw@test.com", ContentType: "image/jpeg"},
+		{Name: "cat_2.jpg", ContentID: "DJb9jyDvEpN@test.com", ContentType: "image/jpeg"},
 	}
 
 	for i, attachment := range attachments {

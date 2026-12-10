@@ -15,12 +15,14 @@ var mockMediaContraints = media.Constraints{
 func NewMockAttachment(name string) mdsend.Attachment {
 	var b []byte
 	switch name {
-	case "cat":
-		b = internal.Cat
-	case "panda":
-		b = internal.Panda
-	case "chamillion":
-		b = internal.Chamillion
+	case "cat_1":
+		b = internal.Cat1
+	case "cat_2":
+		b = internal.Cat2
+	case "cat_3":
+		b = internal.Cat3
+	case "cat_4":
+		b = internal.Cat4
 	default:
 		panic("unknown mock attachment name")
 	}

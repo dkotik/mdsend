@@ -120,7 +120,7 @@ func TestFileEncoding(t *testing.T) {
 	b := &bytes.Buffer{}
 	e := NewEncoderBase64(b)
 	var err error
-	if _, err = io.Copy(e, bytes.NewReader(internal.Cat)); err != nil {
+	if _, err = io.Copy(e, bytes.NewReader(internal.Cat1)); err != nil {
 		t.Fatal(err)
 	}
 	if err = e.Close(); err != nil {
@@ -144,10 +144,10 @@ func TestFileEncoding(t *testing.T) {
 		t.Fatal(err)
 	}
 	bounds := imageJPG.Bounds()
-	if bounds.Dx() != 618 {
+	if bounds.Dx() != 1448 {
 		t.Error("width does not match:", bounds.Dx())
 	}
-	if bounds.Dy() != 750 {
+	if bounds.Dy() != 1086 {
 		t.Error("height does not match:", bounds.Dy())
 	}
 }

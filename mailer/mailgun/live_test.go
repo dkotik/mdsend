@@ -30,14 +30,14 @@ func TestLiveSend(t *testing.T) {
 	}
 
 	ctx := t.Context()
-	cat := mailer.NewInlineMockAttachment("cat")
+	cat := mailer.NewInlineMockAttachment("cat_1")
 	cat.LetterID = testLetterID
 	if err = config.Queue.CreateAttachment(ctx, cat); err != nil {
 		t.Fatal(err)
 	}
-	chamillion := mailer.NewMockAttachment("chamillion")
-	chamillion.LetterID = testLetterID
-	if err = config.Queue.CreateAttachment(ctx, chamillion); err != nil {
+	attachedCat := mailer.NewMockAttachment("cat_2")
+	attachedCat.LetterID = testLetterID
+	if err = config.Queue.CreateAttachment(ctx, attachedCat); err != nil {
 		t.Fatal(err)
 	}
 

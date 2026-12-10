@@ -4,10 +4,10 @@ from: Test Author <joedoe@test.com>
 domain: test.com
 to: to@test.com
 attachments:
-  - ../internal/testdata/image/cat.jpg
-  - name: "Chamillion"
-    path: ../internal/testdata/image/chamillion.jpg
-  - ../internal/testdata/image/panda.jpg
+  - ../internal/testdata/image/cat_1.jpg
+  - name: "Cat"
+    path: ../internal/testdata/image/cat_2.jpg
+  - ../internal/testdata/image/cat_3.jpg
 media_constraints:
   quality: 60%
   width: 240
@@ -30,7 +30,7 @@ Each can be named.
 ## Inline Attachments
 
 Inline attachments are placed into message body, when linked like so:
-[cat](../internal/media/testdata/cat.jpg "Cat Photo by Cindy vanHeerden").
+[cat](../internal/testdata/image/cat_4.jpg "AI-generated cat").
 
 Image files in HTML templates are likewise included as inline attachments.
 
@@ -42,9 +42,3 @@ based on file hash and sender domain. Sender domain is taken from
 
 Images are automatically compressed. Control the size
 with `media_constraints` frontmatter section.
-
-## Creative Commons Credits
-
-- **cat.jpg:** Cindy vanHeerden.
-- **panda.jpg:** Snow Chang.
-- **camillion.jpg:** Regan Dsouza.

@@ -5,10 +5,12 @@ import (
 )
 
 var (
-	//go:embed testdata/image/cat.jpg
-	Cat []byte
-	//go:embed testdata/image/panda.jpg
-	Panda []byte
-	//go:embed testdata/image/chamillion.jpg
-	Chamillion []byte
+	//go:embed testdata/image/cat_1.jpg
+	Cat1 []byte
+	//go:embed testdata/image/cat_2.jpg
+	Cat2 []byte
+	//go:embed testdata/image/cat_3.jpg
+	Cat3 []byte
+	//go:embed testdata/image/cat_4.jpg
+	Cat4 []byte
 )
