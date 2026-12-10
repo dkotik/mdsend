@@ -65,8 +65,7 @@ func New(q queue.Queue, client *sesv2.Client) (mdsend.Mailer, error) {
 		},
 	})
 	if err != nil {
-		var apiErr smithy.APIError
-		if errors.As(err, &apiErr) {
+		if apiErr, ok := errors.AsType[smithy.APIError](err); ok {
 			// AccessDenied means the client lacks ses:SendEmail permissions
 			if apiErr.ErrorCode() == "AccessDenied" {
 				return nil, fmt.Errorf("permission check failed: %v; does this AWS account have ses:SendRawEmail permission?", apiErr.ErrorMessage())

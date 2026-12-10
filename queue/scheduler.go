@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"uuid"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/dkotik/mdsend"
-	"github.com/google/uuid"
 )
 
 type Marshaler interface {
@@ -26,7 +26,7 @@ func (m marshalerJSON) MarshalMessage(v any) (*message.Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	return message.NewMessage(uuid.NewString(), payload), nil
+	return message.NewMessage(uuid.NewV4().String(), payload), nil
 }
 
 func (m marshalerJSON) UnmarshalMessage(msg *message.Message, v any) error {

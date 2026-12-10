@@ -74,10 +74,8 @@ func TestMessageQueries(t *testing.T) {
 	messages := make([]mdsend.Message, 0, 2)
 	for d, err := range q.ListMessages(ctx, queue.ChildCursor{
 		ParentID: letterID,
-		Cursor: queue.Cursor{
-			ItemID: "",
-			Batch:  1,
-		},
+		ItemID:   "",
+		Batch:    1,
 	}) {
 		if err != nil {
 			t.Fatal(err)

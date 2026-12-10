@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/dkotik/mdsend"
-	"golang.org/x/exp/maps"
 )
 
 var (
@@ -202,9 +201,9 @@ func (p *progressTracker) ListLetters(
 		if cursor.ItemID == "" && len(pending) == 0 && len(p.pendingMessages) == 0 && len(p.sentMessages) > 0 {
 			p.fullScanCount++
 			if p.fullScanCount > 1 {
-				maps.Clear(p.sentMessages)
-				maps.Clear(p.pendingMessages)
-				maps.Clear(p.pendingLetterIDs)
+				clear(p.sentMessages)
+				clear(p.pendingMessages)
+				clear(p.pendingLetterIDs)
 				p.fullScanCount = 0
 				p.lastReportCount = 0
 				// fmt.Println("========== clear ============")

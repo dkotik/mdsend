@@ -2,36 +2,55 @@ package markdown
 
 import (
 	"bytes"
+	"io"
 	"strings"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/renderer/html"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
 )
 
-func NewRendererHTML() renderer.Renderer {
-	return renderer.NewRenderer(
-		renderer.WithNodeRenderers(
-			util.Prioritized(&ActionButtonInjector{}, 100),
-			util.Prioritized(html.NewRenderer(), 1000),
-			util.Prioritized(extension.NewTaskCheckBoxHTMLRenderer(), 200),
-			util.Prioritized(extension.NewTableHTMLRenderer(), 300),
-			util.Prioritized(extension.NewDefinitionListHTMLRenderer(), 400),
+func NewRendererHTML() renderer.Renderer[io.Writer] {
+	return html.New(
+		html.WithExtensions(
+			extension.NewTaskListItemHTMLRenderer(),
+			extension.NewTableHTMLRenderer(),
+			extension.NewDefinitionListHTMLRenderer(),
 		),
+		html.WithNodeRenderer(KindActionButton, html.NodeRendererFunc((&ActionButtonInjector{}).renderActioButtonNodeHTML)),
+		html.WithNodeRendererDecorator(ast.KindText, preserveTypographicEntities),
 	)
+}
+
+// V1 emitted the typographer's generated entities verbatim, not as Unicode.
+// Only allow its known, owned substitutions through the raw HTML writer.
+func preserveTypographicEntities(next html.NodeRenderer) html.NodeRenderer {
+	return html.NodeRendererFunc(func(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
+		n := node.(*ast.Text)
+		if n.Value.IsOwned() && !n.SoftLineBreak() && !n.HardLineBreak() {
+			switch raw := n.Value.Str(source); raw {
+			case "&lsquo;", "&rsquo;", "&ldquo;", "&rdquo;", "&ndash;", "&mdash;", "&hellip;", "&laquo;", "&raquo;":
+				if entering {
+					_, err := io.WriteString(html.ContextHTMLWriter(rc), raw)
+					return ast.WalkContinue, err
+				}
+				return ast.WalkContinue, nil
+			}
+		}
+		return next.Render(w, source, node, entering, rc)
+	})
 }
 
 func GetFirstHeadingText(source []byte) (result string) {
 	_ = ast.Walk(
-		goldmark.DefaultParser().Parse(text.NewReader(source)),
+		parser.New().Parse(source),
 		ast.Walker(func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 			if entering && n.Kind() == ast.KindHeading {
 				result = string(bytes.TrimSpace(
-					n.Lines().Value(source),
+					text.NewLines(n.(ast.BlockNode).Source()).Bytes(source),
 				))
 				return ast.WalkStop, nil
 			}
@@ -49,12 +68,12 @@ func moveAllChildrenTo(target, source ast.Node) {
 	}
 
 	// 2. Remove from source
-	source.RemoveChildren(source)
+	source.RemoveChildren()
 
 	// 3. Append to target and update parent
 	for _, child := range children {
 		child.SetParent(target)
-		target.AppendChild(target, child)
+		target.AppendChild(child)
 	}
 }
 
@@ -67,8 +86,8 @@ func moveAllSiblingsTo(target, source ast.Node) {
 
 	// 2. Remove each sibling from its current parent and add it to the new target
 	for _, sibling := range siblings {
-		sibling.Parent().RemoveChild(sibling.Parent(), sibling)
-		target.AppendChild(target, sibling)
+		sibling.Parent().RemoveChild(sibling)
+		target.AppendChild(sibling)
 	}
 }
 

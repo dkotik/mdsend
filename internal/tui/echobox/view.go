@@ -3,6 +3,7 @@ package echobox
 import (
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/dkotik/mdsend/internal/tui/scroll"
 )
 
@@ -19,10 +20,7 @@ func (m *Model) messagesToLines(messages []EchoMsg) {
 }
 
 func (m *Model) Render() []string {
-	window := m.cursor + m.height
-	if window > len(m.lines) {
-		window = len(m.lines)
-	}
+	window := min(m.cursor+m.height, len(m.lines))
 
 	scrolled := int(float32(m.cursor)/float32(len(m.lines)-m.height)*float32(m.height)) - 1
 	result := make([]string, 0, m.height)
@@ -38,6 +36,6 @@ func (m *Model) Render() []string {
 	// return m.lines[m.cursor:window]
 }
 
-func (m Model) View() string {
-	return strings.Join(m.Render(), "\n")
+func (m Model) View() tea.View {
+	return tea.NewView(strings.Join(m.Render(), "\n"))
 }

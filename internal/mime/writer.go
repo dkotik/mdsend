@@ -12,12 +12,12 @@ import (
 
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/header"
+	"github.com/samber/hot"
 )
 
 type Writer struct {
-	attachments              AttachmentRepository
-	cachedAttachments        map[string][]cachedAttachment
-	cachedAttachmentContents map[string][]byte
+	attachments       AttachmentRepository
+	cachedAttachments *hot.HotCache[string, []cachedAttachment]
 
 	mixedBoundary   string
 	textBoundary    string
@@ -33,12 +33,16 @@ func NewWriter(attachments AttachmentRepository, entropy *rand.Rand) Writer {
 		attachments = newMockAttachmentRepository()
 	}
 	return Writer{
-		attachments:              attachments,
-		cachedAttachments:        make(map[string][]cachedAttachment),
-		cachedAttachmentContents: make(map[string][]byte),
-		mixedBoundary:            NewBoundary(entropy),
-		textBoundary:             NewBoundary(entropy),
-		relatedBoundary:          NewBoundary(entropy),
+		attachments: attachments,
+		cachedAttachments: hot.NewHotCache[string, []cachedAttachment](hot.LRU, 128).
+			WithTTL(10*time.Minute).
+			WithJitter(1, time.Minute).
+			WithCopyOnRead(cloneCachedAttachments).
+			WithCopyOnWrite(cloneCachedAttachments).
+			Build(),
+		mixedBoundary:   NewBoundary(entropy),
+		textBoundary:    NewBoundary(entropy),
+		relatedBoundary: NewBoundary(entropy),
 	}
 }
 
@@ -47,27 +51,28 @@ func (w Writer) Write(
 	out io.Writer,
 	m mdsend.Message,
 ) (err error) {
-	attachments, ok := w.cachedAttachments[m.LetterID]
+	attachments, ok := w.cachedAttachments.MustGet(m.LetterID)
 	if !ok {
 		for attachment, err := range w.attachments.ListAttachments(ctx, m.LetterID) {
 			if err != nil {
 				return fmt.Errorf("attachment retrieval error: %w", err)
 			}
-			attachments = append(attachments, cachedAttachment{
-				Name:        attachment.Name,
-				Hash:        attachment.Hash,
-				ContentID:   attachment.ContentID,
-				ContentType: attachment.ContentType,
-			})
+
 			b := bytes.NewBuffer(make([]byte, 0, base64.StdEncoding.EncodedLen(len(attachment.Content))+len(CRNL)))
 			_, _ = io.WriteString(b, CRNL)
 			encoder := base64.NewEncoder(base64.StdEncoding, &lineWrapper{w: b})
 			if _, err = io.Copy(encoder, bytes.NewReader(attachment.Content)); err != nil {
 				return err
 			}
-			w.cachedAttachmentContents[attachment.Hash] = b.Bytes()
+			attachments = append(attachments, cachedAttachment{
+				Name:        attachment.Name,
+				Hash:        attachment.Hash,
+				ContentID:   attachment.ContentID,
+				ContentType: attachment.ContentType,
+				Content:     b.Bytes(),
+			})
 		}
-		w.cachedAttachments[m.LetterID] = attachments
+		w.cachedAttachments.Set(m.LetterID, attachments)
 	}
 
 	if err = WriteAddressHeader(out, header.From, m.From); err != nil {
@@ -126,11 +131,7 @@ func (w Writer) Write(
 			if err = attachment.WriteHeader(out); err != nil {
 				return err
 			}
-			data, ok := w.cachedAttachmentContents[attachment.Hash]
-			if !ok {
-				return fmt.Errorf("attachment content not found: %s", attachment.Hash)
-			}
-			if _, err = io.Copy(out, bytes.NewReader(data)); err != nil {
+			if _, err = io.Copy(out, bytes.NewReader(attachment.Content)); err != nil {
 				return err
 			}
 		}
@@ -195,11 +196,7 @@ func (w Writer) Write(
 			if err = attachment.WriteInlineHeader(out); err != nil {
 				return err
 			}
-			data, ok := w.cachedAttachmentContents[attachment.Hash]
-			if !ok {
-				return fmt.Errorf("attachment content not found: %s", attachment.Hash)
-			}
-			if _, err = io.Copy(out, bytes.NewReader(data)); err != nil {
+			if _, err = io.Copy(out, bytes.NewReader(attachment.Content)); err != nil {
 				return err
 			}
 		}
@@ -221,11 +218,7 @@ func (w Writer) Write(
 		if err = attachment.WriteHeader(out); err != nil {
 			return err
 		}
-		data, ok := w.cachedAttachmentContents[attachment.Hash]
-		if !ok {
-			return fmt.Errorf("attachment content not found: %s", attachment.Hash)
-		}
-		if _, err = io.Copy(out, bytes.NewReader(data)); err != nil {
+		if _, err = io.Copy(out, bytes.NewReader(attachment.Content)); err != nil {
 			return err
 		}
 	}

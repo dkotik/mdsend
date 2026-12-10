@@ -33,7 +33,7 @@ const (
 	FieldNameScheduleFluctuate         = "fluctuate"
 )
 
-func getIntFromMap(m map[string]interface{}, key string, defaultValue int) (int, error) {
+func getIntFromMap(m map[string]any, key string, defaultValue int) (int, error) {
 	switch v := m[key].(type) {
 	case nil:
 		return defaultValue, nil
@@ -62,7 +62,7 @@ func getIntFromMap(m map[string]interface{}, key string, defaultValue int) (int,
 
 var rePercent = regexp.MustCompile(`^\s*(\d+)\s*\%\s*$`)
 
-func getPercentageFromMap(m map[string]interface{}, key string, defaultValue int) (int, error) {
+func getPercentageFromMap(m map[string]any, key string, defaultValue int) (int, error) {
 	switch v := m[key].(type) {
 	case nil:
 		return defaultValue, nil

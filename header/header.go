@@ -79,8 +79,8 @@ func ValidateListID(value string) (err error) {
 }
 
 func ValidateListUnsubscribe(value string) (err error) {
-	methods := strings.Split(value, ",")
-	for _, method := range methods {
+	methods := strings.SplitSeq(value, ",")
+	for method := range methods {
 		method = strings.TrimSpace(method)
 		if method == "" {
 			return errors.New("empty unsubscribe method")

@@ -7,9 +7,8 @@ import (
 	"testing"
 
 	"github.com/sebdah/goldie/v2"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
 )
 
 func TestRelativePathPrefixInjection(t *testing.T) {
@@ -92,14 +91,14 @@ func TestReplaceDestinationForLinks(t *testing.T) {
 	pc := parser.NewContext()
 	ast.Walk(
 		attachmentsSniffer.Parse(
-			text.NewReader(source),
+			source,
 			parser.WithContext(pc),
 		),
 		ast.Walker(func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 			if entering {
 				switch n := n.(type) {
 				case *ast.LinkReferenceDefinition:
-					t.Logf("found link def: %s %v", n.Destination, n.Pos())
+					t.Logf("found link def: %s %v", n.Destination.Value(source), n.Pos())
 				case *ast.Link:
 					// n.
 					// t.Logf("found link: %s %d", n.Destination, n.ChildCount())
@@ -111,9 +110,9 @@ func TestReplaceDestinationForLinks(t *testing.T) {
 					// 		t.Log(string(source[line.Start:line.Stop]))
 					// 	}
 					// 	// lines := n.Lines().At(i int)
-					// 	// result = append(result, Link{Name: string(n.Title), Destination: string(n.Destination)})
+					// 	// result = append(result, Link{Name: n.Title.Value(source), Destination: n.Destination.Value(source)})
 					// case *ast.Image:
-					// 	// result = append(result, Link{Name: string(n.Title), Destination: string(n.Destination)})
+					// 	// result = append(result, Link{Name: n.Title.Value(source), Destination: n.Destination.Value(source)})
 				}
 			}
 			return ast.WalkContinue, nil

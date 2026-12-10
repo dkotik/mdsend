@@ -25,11 +25,9 @@ func TestSemaphore(t *testing.T) {
 	begin := time.Now()
 	wg := sync.WaitGroup{}
 	for range 15 {
-		wg.Add(1)
-		go func() {
+		wg.Go(func() {
 			_, _ = s.SendMail(ctx, mdsend.Message{})
-			wg.Done()
-		}()
+		})
 	}
 	wg.Wait()
 	if time.Since(begin) < time.Second*3 {

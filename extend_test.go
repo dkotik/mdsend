@@ -7,7 +7,7 @@ import (
 
 	"github.com/dkotik/mdsend/media"
 	"github.com/sebdah/goldie/v2"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func TestLetterExtensions(t *testing.T) {

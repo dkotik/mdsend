@@ -8,8 +8,7 @@ import (
 	"testing"
 
 	"github.com/sebdah/goldie/v2"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
 )
 
 func TestThemeRendering(t *testing.T) {
@@ -17,7 +16,7 @@ func TestThemeRendering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	document := NewParser(DefaultLightTheme).Parse(text.NewReader(data))
+	document := NewParser(DefaultLightTheme).Parse(data)
 
 	b := bytes.Buffer{}
 	err = NewRendererHTML().Render(&b, data, document)
@@ -29,13 +28,13 @@ func TestThemeRendering(t *testing.T) {
 }
 
 func TestStyleInjection(t *testing.T) {
-	document := NewParser(DefaultLightTheme).Parse(text.NewReader([]byte(`
+	document := NewParser(DefaultLightTheme).Parse([]byte(`
 # heading
 
 par1
 
 par2
-		`)))
+		`))
 
 	err := ast.Walk(document, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		ApplyStyle(n, "color: #ff5555;")
@@ -50,7 +49,7 @@ par2
 		if !ok {
 			return ast.WalkStop, fmt.Errorf("node missing style attribute: %s", n.Kind())
 		}
-		style := styleRaw.(string)
+		style := styleRaw.Value(nil)
 		if style != "color: #ff5555;" {
 			return ast.WalkStop, fmt.Errorf("wrong node style attribute: %s", n.Kind())
 		}

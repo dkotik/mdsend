@@ -2,7 +2,7 @@ package mailer
 
 import (
 	"context"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 
 	"github.com/dkotik/mdsend"

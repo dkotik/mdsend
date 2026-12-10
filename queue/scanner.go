@@ -59,10 +59,8 @@ func NewContinuousScanner(
 	}
 	messageCursor := ChildCursor{
 		ParentID: "",
-		Cursor: Cursor{
-			ItemID: "",
-			Batch:  -int64(options.MessageBatchSize),
-		},
+		ItemID:   "",
+		Batch:    -int64(options.MessageBatchSize),
 	}
 	if options.BeginWithOlderLetters {
 		letterCursor.Batch *= -1

@@ -1,12 +1,13 @@
 package markdown
 
 import (
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/renderer/html"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"io"
+
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
 )
 
 var KindActionButton = ast.NewNodeKind("ActionButton")
@@ -20,10 +21,8 @@ func (n *ActionButtonNode) Kind() ast.NodeKind {
 	return KindActionButton
 }
 
-func (n *ActionButtonNode) Dump(source []byte, level int) {
-	ast.DumpHelper(n, source, level, map[string]string{
-		"value": "<nil>",
-	}, nil)
+func (n *ActionButtonNode) Dump(source []byte) *ast.NodeDump {
+	return ast.NewNodeDump(n, map[string]any{"value": "<nil>"})
 }
 
 type ActionButtonInjector struct{}
@@ -48,6 +47,9 @@ func (g *ActionButtonInjector) Transform(node *ast.Document, reader text.Reader,
 			BaseBlock: ast.BaseBlock{},
 			Link:      *link,
 		}
+		action.Init(action)
+		action.SetPos(p.Pos())
+		action.SetBlankPreviousLines(p.HasBlankPreviousLines())
 		// moveAllSiblingsTo(action, p)
 		moveAllChildrenTo(action, p)
 		replacements = append(replacements, actionReplacement{
@@ -59,7 +61,6 @@ func (g *ActionButtonInjector) Transform(node *ast.Document, reader text.Reader,
 	for _, replacement := range replacements {
 		parent := replacement.Paragraph.Parent()
 		parent.ReplaceChild(
-			parent,
 			replacement.Paragraph,
 			replacement.Action,
 		)
@@ -67,11 +68,8 @@ func (g *ActionButtonInjector) Transform(node *ast.Document, reader text.Reader,
 	return
 }
 
-func (g *ActionButtonInjector) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(KindActionButton, g.renderActioButtonNodeHTML)
-}
-
-func (g *ActionButtonInjector) renderActioButtonNodeHTML(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (g *ActionButtonInjector) renderActioButtonNodeHTML(writer io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
+	w := html.ContextHTMLWriter(rc)
 	n := node.(*ActionButtonNode)
 	if entering {
 		_, _ = w.WriteString(`
@@ -83,7 +81,7 @@ func (g *ActionButtonInjector) renderActioButtonNodeHTML(w util.BufWriter, sourc
       <tr>
           <td align="center"`)
 		if n.Attributes() != nil {
-			html.RenderAttributes(w, n, html.LinkAttributeFilter)
+			html.RenderAttributes(w, source, n, html.LinkAttributeFilter, rc)
 		}
 		_, _ = w.WriteString(`>`)
 	} else {

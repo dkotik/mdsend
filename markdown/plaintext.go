@@ -2,129 +2,104 @@ package markdown
 
 import (
 	"bytes"
+	"io"
 
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 // plaintextRenderer renders markdown nodes to plain text without any HTML or HTML comments.
-type plaintextRenderer struct{}
-
-// RegisterFuncs registers all node rendering functions.
-func (p *plaintextRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	// Document and root
-	reg.Register(ast.KindDocument, p.renderDocument)
-	reg.Register(ast.KindBlockquote, p.renderBlockquote)
-
-	// Headings
-	reg.Register(ast.KindHeading, p.renderHeading)
-
-	// Lists
-	reg.Register(ast.KindList, p.renderList)
-	reg.Register(ast.KindListItem, p.renderListItem)
-
-	// Paragraphs and text
-	reg.Register(ast.KindParagraph, p.renderParagraph)
-	reg.Register(ast.KindText, p.renderText)
-	reg.Register(ast.KindTextBlock, p.renderTextBlock)
-
-	// Code
-	reg.Register(ast.KindCodeBlock, p.renderCodeBlock)
-	reg.Register(ast.KindFencedCodeBlock, p.renderFencedCodeBlock)
-	reg.Register(ast.KindCodeSpan, p.renderCodeSpan)
-
-	// Emphasis
-	reg.Register(ast.KindEmphasis, p.renderEmphasis)
-
-	// Links and images
-	reg.Register(ast.KindLink, p.renderLink)
-	reg.Register(ast.KindImage, p.renderImage)
-	reg.Register(ast.KindAutoLink, p.renderAutoLink)
-	reg.Register(KindActionButton, p.renderAction)
-
-	// Other inline elements
-	reg.Register(ast.KindThematicBreak, p.renderThematicBreak)
-
-	// HTML - skip rendering
-	reg.Register(ast.KindHTMLBlock, p.renderHTMLBlock)
-	reg.Register(ast.KindRawHTML, p.renderRawHTML)
-
+type plaintextRenderer struct {
+	renderer.Renderer[io.Writer]
 }
 
-func (p *plaintextRenderer) renderDocument(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) Render(w io.Writer, source []byte, node ast.Node, opts ...renderer.RenderOption) error {
+	buffer := util.NewErrorBufWriter(w)
+	if err := p.Renderer.Render(buffer, source, node, opts...); err != nil {
+		return err
+	}
+	return buffer.Flush()
+}
+
+func (p *plaintextRenderer) RenderStringSource(w io.Writer, source string, node ast.Node, opts ...renderer.RenderOption) error {
+	return p.Render(w, []byte(source), node, opts...)
+}
+
+func (p *plaintextRenderer) renderDocument(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	// For documents, we just continue traversing children
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderBlockquote(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderBlockquote(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
 		// Blockquotes are rendered with indentation
-		_, _ = w.WriteString("> ")
+		_, _ = io.WriteString(w, "> ")
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderHeading(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderHeading(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	h := node.(*ast.Heading)
 	if entering {
 		// Add newline before heading if not at start
-		_ = w.WriteByte('\n')
+		_, _ = w.Write([]byte{'\n'})
 		// Render heading level with # symbols
 		switch h.Level {
 		case 1, 2:
 		default:
 			for i := 0; i < h.Level; i++ {
-				_ = w.WriteByte('#')
+				_, _ = w.Write([]byte{'#'})
 			}
-			_, _ = w.WriteString(" ")
+			_, _ = io.WriteString(w, " ")
 		}
 	} else {
 		switch h.Level {
 		case 1:
-			_, _ = w.WriteString("\n")
+			_, _ = io.WriteString(w, "\n")
 			lineLength := 40
 			_ = ast.Walk(node.FirstChild(), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 				text, ok := n.(*ast.Text)
 				if ok {
-					lineLength = max(len(text.Value(source)), 5)
+					lineLength = max(len(text.Value.Bytes(source)), 5)
 					return ast.WalkStop, nil
 				}
 				return ast.WalkContinue, nil
 			})
 			for i := 0; i < lineLength; i++ {
-				_ = w.WriteByte('=')
+				_, _ = w.Write([]byte{'='})
 			}
 		case 2:
-			_, _ = w.WriteString("\n")
+			_, _ = io.WriteString(w, "\n")
 			lineLength := 40
 			_ = ast.Walk(node.FirstChild(), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 				text, ok := n.(*ast.Text)
 				if ok {
-					lineLength = max(len(text.Value(source)), 5)
+					lineLength = max(len(text.Value.Bytes(source)), 5)
 					return ast.WalkStop, nil
 				}
 				return ast.WalkContinue, nil
 			})
 			for i := 0; i < lineLength; i++ {
-				_ = w.WriteByte('-')
+				_, _ = w.Write([]byte{'-'})
 			}
 		}
-		_, _ = w.WriteString("\n\n")
+		_, _ = io.WriteString(w, "\n\n")
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderList(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderList(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		_ = w.WriteByte('\n')
+		_, _ = w.Write([]byte{'\n'})
 	} else {
-		_ = w.WriteByte('\n')
+		_, _ = w.Write([]byte{'\n'})
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderListItem(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderListItem(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
 		// Determine if this is part of an ordered or unordered list
 		parent := node.Parent()
@@ -144,174 +119,161 @@ func (p *plaintextRenderer) renderListItem(w util.BufWriter, source []byte, node
 
 				// Write the indentation and a plain text marker
 				w.Write(indentation)
-				_, _ = w.WriteString(itoa(index))
-				_, _ = w.WriteString(". ")
+				_, _ = io.WriteString(w, itoa(index))
+				_, _ = io.WriteString(w, ". ")
 			} else {
-				_, _ = w.WriteString("- ")
+				_, _ = io.WriteString(w, "- ")
 			}
 		}
 	} else {
-		_ = w.WriteByte('\n')
+		_, _ = w.Write([]byte{'\n'})
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderParagraph(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderParagraph(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
-		_, _ = w.WriteString("\n\n")
+		if html.IsInTightBlock(node) {
+			if node.NextSibling() != nil && node.FirstChild() != nil {
+				_, _ = io.WriteString(w, "\n")
+			}
+		} else {
+			_, _ = io.WriteString(w, "\n\n")
+		}
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderText(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderText(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
 		t := node.(*ast.Text)
-		_, _ = w.Write(t.Value(source))
+		// V1 represented typographic substitutions as String nodes, which
+		// this renderer omitted. Keep that plain-text behavior unchanged.
+		if t.Value.IsOwned() {
+			switch t.Value.Str(source) {
+			case "&lsquo;", "&rsquo;", "&ldquo;", "&rdquo;", "&ndash;", "&mdash;", "&hellip;", "&laquo;", "&raquo;":
+				return ast.WalkContinue, nil
+			}
+		}
+		_, _ = w.Write(t.Value.Bytes(source))
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderTextBlock(w util.BufWriter, source []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
-	if !entering {
-		if n.NextSibling() != nil && n.FirstChild() != nil {
-			_ = w.WriteByte('\n')
-		}
-	}
-	return ast.WalkContinue, nil
-}
-
-func (p *plaintextRenderer) renderCodeBlock(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderCodeBlock(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		_, _ = w.WriteString("\n")
-		lines := node.Lines()
-		for i := 0; i < lines.Len(); i++ {
-			line := lines.At(i)
-			_, _ = w.Write(line.Value(source))
-		}
-		_, _ = w.WriteString("\n")
+		_, _ = io.WriteString(w, "\n")
+		_, _ = node.(*ast.CodeBlock).Value.WriteTo(w, source)
+		_, _ = io.WriteString(w, "\n")
 	}
 	return ast.WalkSkipChildren, nil
 }
 
-func (p *plaintextRenderer) renderFencedCodeBlock(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
-	if entering {
-		_, _ = w.WriteString("\n")
-		lines := node.Lines()
-		for i := 0; i < lines.Len(); i++ {
-			line := lines.At(i)
-			_, _ = w.Write(line.Value(source))
-		}
-		_, _ = w.WriteString("\n")
-	}
-	return ast.WalkSkipChildren, nil
-}
-
-func (p *plaintextRenderer) renderCodeSpan(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderCodeSpan(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
 		cs := node.(*ast.CodeSpan)
-		_ = w.WriteByte('`')
-		text := cs.FirstChild().(*ast.Text)
-		_, _ = w.Write(text.Value(source))
-		_ = w.WriteByte('`')
+		_, _ = w.Write([]byte{'`'})
+		_, _ = cs.Value.WriteTo(w, source)
+		_, _ = w.Write([]byte{'`'})
 	}
 	return ast.WalkSkipChildren, nil
 }
 
-func (p *plaintextRenderer) renderEmphasis(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
-	em := node.(*ast.Emphasis)
+func (p *plaintextRenderer) renderEmphasis(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
+	strong := node.Kind() == ast.KindStrong
 	if entering {
-		if em.Level == 1 {
-			_ = w.WriteByte('*')
-		} else if em.Level == 2 {
-			_, _ = w.WriteString("**")
+		if !strong {
+			_, _ = w.Write([]byte{'*'})
+		} else if strong {
+			_, _ = io.WriteString(w, "**")
 		}
 	} else {
-		if em.Level == 1 {
-			_ = w.WriteByte('*')
-		} else if em.Level == 2 {
-			_, _ = w.WriteString("**")
+		if !strong {
+			_, _ = w.Write([]byte{'*'})
+		} else if strong {
+			_, _ = io.WriteString(w, "**")
 		}
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderLink(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderLink(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		_, _ = w.WriteString("🔗 ")
+		_, _ = io.WriteString(w, "🔗 ")
 	} else {
 		l := node.(*ast.Link)
-		_, _ = w.WriteString("<")
-		_, _ = w.Write(l.Destination)
-		_ = w.WriteByte('>')
-		if len(l.Title) > 0 {
-			_ = w.WriteByte(' ')
-			_ = w.WriteByte('(')
-			_, _ = w.Write(l.Title)
-			_ = w.WriteByte(')')
+		_, _ = io.WriteString(w, "<")
+		_, _ = l.Destination.WriteTo(w, source)
+		_, _ = w.Write([]byte{'>'})
+		if !l.Title.IsEmpty() {
+			_, _ = w.Write([]byte{' '})
+			_, _ = w.Write([]byte{'('})
+			_, _ = l.Title.WriteTo(w, source)
+			_, _ = w.Write([]byte{')'})
 		}
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderAction(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderAction(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		_, _ = w.WriteString(" 👉 ")
+		_, _ = io.WriteString(w, " 👉 ")
 	} else {
 		l := node.(*ActionButtonNode)
-		_, _ = w.WriteString(": <")
-		_, _ = w.Write(l.Link.Destination)
-		_ = w.WriteByte('>')
-		if len(l.Link.Title) > 0 {
-			_ = w.WriteByte(' ')
-			_ = w.WriteByte('(')
-			_, _ = w.Write(l.Link.Title)
-			_ = w.WriteByte(')')
+		_, _ = io.WriteString(w, ": <")
+		_, _ = l.Link.Destination.WriteTo(w, source)
+		_, _ = w.Write([]byte{'>'})
+		if !l.Link.Title.IsEmpty() {
+			_, _ = w.Write([]byte{' '})
+			_, _ = w.Write([]byte{'('})
+			_, _ = l.Link.Title.WriteTo(w, source)
+			_, _ = w.Write([]byte{')'})
 		}
-		_, _ = w.WriteString("\n")
+		_, _ = io.WriteString(w, "\n")
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderImage(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderImage(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		_, _ = w.WriteString("🖼 ")
+		_, _ = io.WriteString(w, "🖼 ")
 	} else {
 		l := node.(*ast.Image)
-		_, _ = w.WriteString(": <")
-		_, _ = w.Write(l.Destination)
-		_ = w.WriteByte('>')
-		if len(l.Title) > 0 {
-			_ = w.WriteByte(' ')
-			_ = w.WriteByte('(')
-			_, _ = w.Write(l.Title)
-			_ = w.WriteByte(')')
+		_, _ = io.WriteString(w, ": <")
+		_, _ = l.Destination.WriteTo(w, source)
+		_, _ = w.Write([]byte{'>'})
+		if !l.Title.IsEmpty() {
+			_, _ = w.Write([]byte{' '})
+			_, _ = w.Write([]byte{'('})
+			_, _ = l.Title.WriteTo(w, source)
+			_, _ = w.Write([]byte{')'})
 		}
-		_, _ = w.WriteString("\n")
+		_, _ = io.WriteString(w, "\n")
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderAutoLink(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderAutoLink(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
 		al := node.(*ast.AutoLink)
-		_, _ = w.Write(al.URL(source))
+		_, _ = al.Destination.WriteTo(w, source)
 	}
 	return ast.WalkContinue, nil
 }
 
-func (p *plaintextRenderer) renderThematicBreak(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderThematicBreak(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		_, _ = w.WriteString("\n---\n")
+		_, _ = io.WriteString(w, "\n---\n")
 	}
 	return ast.WalkSkipChildren, nil
 }
 
-func (p *plaintextRenderer) renderHTMLBlock(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderHTMLBlock(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	// Skip HTML blocks entirely
 	return ast.WalkSkipChildren, nil
 }
 
-func (p *plaintextRenderer) renderRawHTML(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (p *plaintextRenderer) renderRawHTML(w io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	// Skip raw HTML entirely
 	return ast.WalkSkipChildren, nil
 }
@@ -330,6 +292,34 @@ func itoa(n int) string {
 }
 
 // NewPlaintextRenderer creates and returns a new PlaintextRenderer instance.
-func NewPlaintextRenderer() renderer.Renderer {
-	return renderer.NewRenderer(renderer.WithNodeRenderers(util.Prioritized(&plaintextRenderer{}, 1000)))
+func NewPlaintextRenderer() renderer.Renderer[io.Writer] {
+	p := &plaintextRenderer{}
+	var builder renderer.HelperBuilder[io.Writer, plaintextRendererConfig]
+	p.Renderer = builder.Options(
+		renderer.WithNodeRenderers[io.Writer, plaintextRendererConfig](map[ast.NodeKind]renderer.NodeRenderer[io.Writer]{
+			ast.KindDocument:      renderer.NodeRendererFunc(p.renderDocument),
+			ast.KindBlockquote:    renderer.NodeRendererFunc(p.renderBlockquote),
+			ast.KindHeading:       renderer.NodeRendererFunc(p.renderHeading),
+			ast.KindList:          renderer.NodeRendererFunc(p.renderList),
+			ast.KindListItem:      renderer.NodeRendererFunc(p.renderListItem),
+			ast.KindParagraph:     renderer.NodeRendererFunc(p.renderParagraph),
+			ast.KindText:          renderer.NodeRendererFunc(p.renderText),
+			ast.KindCodeBlock:     renderer.NodeRendererFunc(p.renderCodeBlock),
+			ast.KindCodeSpan:      renderer.NodeRendererFunc(p.renderCodeSpan),
+			ast.KindEmphasis:      renderer.NodeRendererFunc(p.renderEmphasis),
+			ast.KindLink:          renderer.NodeRendererFunc(p.renderLink),
+			ast.KindImage:         renderer.NodeRendererFunc(p.renderImage),
+			ast.KindAutoLink:      renderer.NodeRendererFunc(p.renderAutoLink),
+			KindActionButton:      renderer.NodeRendererFunc(p.renderAction),
+			ast.KindThematicBreak: renderer.NodeRendererFunc(p.renderThematicBreak),
+			ast.KindHTMLBlock:     renderer.NodeRendererFunc(p.renderHTMLBlock),
+			ast.KindRawHTML:       renderer.NodeRendererFunc(p.renderRawHTML),
+			ast.KindStrong:        renderer.NodeRendererFunc(p.renderEmphasis),
+		}),
+	).Build()
+	return p
+}
+
+type plaintextRendererConfig struct {
+	renderer.Config[io.Writer, plaintextRendererConfig]
 }

@@ -3,7 +3,7 @@ seed_key: ijD5uQRVYYN
 
 
 Attach Files to the Message
-===================
+===========================
 
 There are three ways to attach a file to a letter:
 
@@ -14,13 +14,13 @@ There are three ways to attach a file to a letter:
 
 
 Regular Attachments
--------
+-------------------
 
 List files under `attachments` frontmatter section.Each can be named.
 
 
 Inline Attachments
-------
+------------------
 
 Inline attachments are placed into message body, when linked like so:🔗 cat<../internal/testdata/image/cat_4.jpg> (AI-generated cat).
 
@@ -30,7 +30,7 @@ Each inline attachment is assigned a unique content identifierbased on file hash
 
 
 Media Constrains
------
+----------------
 
 Images are automatically compressed. Control the sizewith `media_constraints` frontmatter section.
 

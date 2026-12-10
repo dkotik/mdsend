@@ -6,7 +6,7 @@ List-Unsubscribe-Post: List-Unsubscribe=One-Click
 
 
 Load Recipient Lists
-==============
+====================
 
 Target address fields, `to`, `cc`, and `bcc` support a list ofentries. Any entry can also point to a configuration file in avariety of common formats that will be merged into the parent list.
 
@@ -37,7 +37,7 @@ Carbon copy recipients (`cc`) are treated exactly the same as blindcarbon copy r
 
 
 Load Recipient List From an Executable
----------------------------
+--------------------------------------
 
 If the recipient file does not have a recognizable extension,like `.yaml`, and is executable, it will be executed. The standardoutput will be captured and parsed according to the `Content-Type`set in the first line of the output.
 
@@ -93,7 +93,7 @@ The 🔗 CAN-SPAM<https://www.ftc.gov/business-guidance/resources/can-spam-act-c
 
 
 Message Duplication
--------
+-------------------
 
 Mdsend uses a seed template to protect you from accidentally sendingthe same message to the same recipient. The default seed templateis `typical mailing list message||`. That is, a messagewith the same subject and content will have the same seed key.
 
@@ -109,7 +109,7 @@ This is very handy if you do not want to pester subscribers withmessages sourced
 
 
 Export Tips
-------
+-----------
 
 
 - Never put tokens into URL path segments. Mail processors sanitize URLs before calling them and many of them change path segments to lowercase, which destroys the token payload.

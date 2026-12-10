@@ -1,34 +1,24 @@
 package markdown
 
 import (
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 func NewParser(theme Theme) parser.Parser {
-	return parser.NewParser(
-		parser.WithBlockParsers(parser.DefaultBlockParsers()...),
-		parser.WithBlockParsers(
-			util.Prioritized(extension.NewDefinitionDescriptionParser(), 700),
-		),
-		parser.WithInlineParsers(parser.DefaultInlineParsers()...),
-		parser.WithInlineParsers(
-			util.Prioritized(extension.NewLinkifyParser(), 500),
-			util.Prioritized(extension.NewFootnoteParser(), 600),
-			util.Prioritized(extension.NewTaskCheckBoxParser(), 700),
-			util.Prioritized(extension.NewTypographerParser(), 9999),
-		),
-		parser.WithParagraphTransformers(
-			parser.DefaultParagraphTransformers()...,
-		),
-		parser.WithParagraphTransformers(
-			util.Prioritized(extension.NewTableParagraphTransformer(), 500),
+	return parser.New(
+		parser.WithExtensions(
+			// The v1 configuration did not enable definition-list or footnote
+			// block parsers, and its checkbox parser ran after the link parser.
+			// Leave those syntaxes as text rather than enabling new behavior.
+			extension.NewLinkifyParser(),
+			extension.NewTypographerParser(),
+			extension.NewTableParser(),
 		),
 		parser.WithASTTransformers(
-			util.Prioritized(&ActionButtonInjector{}, 100),
-			util.Prioritized(extension.NewTableASTTransformer(), 200),
-			util.Prioritized(theme, 1000),
+			util.Prioritized[parser.ASTTransformer](&ActionButtonInjector{}, 100),
+			util.Prioritized[parser.ASTTransformer](theme, 1000),
 		),
 	)
 }

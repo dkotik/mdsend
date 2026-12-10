@@ -16,7 +16,7 @@ import (
 
 	"cuelang.org/go/cue/cuecontext"
 	"github.com/pelletier/go-toml/v2"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func eachEntryFromFileCSV(ctx context.Context, data []byte) iter.Seq2[any, error] {

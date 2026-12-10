@@ -1,10 +1,12 @@
 package mime
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
 	"iter"
+	"slices"
 
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/header"
@@ -40,6 +42,15 @@ type cachedAttachment struct {
 	Hash        string
 	ContentID   string
 	ContentType string
+	Content     []byte
+}
+
+func cloneCachedAttachments(attachments []cachedAttachment) []cachedAttachment {
+	cloned := slices.Clone(attachments)
+	for i := range cloned {
+		cloned[i].Content = bytes.Clone(cloned[i].Content)
+	}
+	return cloned
 }
 
 func (a cachedAttachment) WriteHeader(w io.Writer) (err error) {

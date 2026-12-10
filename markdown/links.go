@@ -6,35 +6,35 @@ import (
 	"path"
 
 	"github.com/dkotik/mdsend/media"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/util"
 )
 
-var attachmentsSniffer = parser.NewParser(
+var attachmentsSniffer = parser.New(
+	parser.WithDefaultParsers(false),
 	parser.WithBlockParsers(
 		// util.Prioritized(parser.NewSetextHeadingParser(), 100),
 		// util.Prioritized(parser.NewThematicBreakParser(), 200),
-		util.Prioritized(parser.NewListParser(), 300),
-		util.Prioritized(parser.NewListItemParser(), 400),
-		util.Prioritized(parser.NewCodeBlockParser(), 500),
+		util.Prioritized[parser.BlockParser](parser.NewListParser(), 300),
+		util.Prioritized[parser.BlockParser](parser.NewListItemParser(), 400),
+		util.Prioritized[parser.BlockParser](parser.NewCodeBlockParser(), 500),
 		// util.Prioritized(parser.NewATXHeadingParser(), 600),
-		util.Prioritized(parser.NewFencedCodeBlockParser(), 700),
+		util.Prioritized[parser.BlockParser](parser.NewFencedCodeBlockParser(), 700),
 		// util.Prioritized(parser.NewBlockquoteParser(), 800),
 		// util.Prioritized(parser.NewHTMLBlockParser(), 900),
-		util.Prioritized(parser.NewParagraphParser(), 1000),
+		util.Prioritized[parser.BlockParser](parser.NewParagraphParser(), 1000),
 	),
 	parser.WithInlineParsers(
-		util.Prioritized(parser.NewCodeSpanParser(), 100),
-		util.Prioritized(parser.NewLinkParser(), 200),
-		util.Prioritized(parser.NewAutoLinkParser(), 300),
-		util.Prioritized(parser.NewRawHTMLParser(), 400),
+		util.Prioritized[parser.InlineParser](parser.NewCodeSpanParser(), 100),
+		util.Prioritized[parser.InlineParser](parser.NewLinkParser(), 200),
+		util.Prioritized[parser.InlineParser](parser.NewAutoLinkParser(), 300),
+		util.Prioritized[parser.InlineParser](parser.NewRawHTMLParser(), 400),
 		// util.Prioritized(parser.NewEmphasisParser(), 500),
 	),
 	parser.WithParagraphTransformers(
 		// seems to be essential
-		util.Prioritized(parser.LinkReferenceParagraphTransformer, 100),
+		util.Prioritized[parser.ParagraphTransformer](parser.LinkReferenceParagraphTransformer, 100),
 	),
 )
 
@@ -49,7 +49,7 @@ func collectLinks(source []byte) (result []Link) {
 	pc := parser.NewContext()
 	ast.Walk(
 		attachmentsSniffer.Parse(
-			text.NewReader(source),
+			source,
 			parser.WithContext(pc),
 		),
 		ast.Walker(func(n ast.Node, entering bool) (ast.WalkStatus, error) {
@@ -73,8 +73,8 @@ func collectLinks(source []byte) (result []Link) {
 				// 	// }
 				case *ast.Image:
 					link := Link{
-						Name:        string(bytes.TrimSpace(n.Title)),
-						Destination: string(n.Destination),
+						Name:        string(bytes.TrimSpace(n.Title.Bytes(source))),
+						Destination: n.Destination.Value(source),
 						// Position:    index,
 					}
 					// if n.Reference != nil {
@@ -95,12 +95,12 @@ func collectLinks(source []byte) (result []Link) {
 					// }
 
 					if link.Name == "" {
-						link.Name = string(bytes.TrimSpace(n.Title))
+						link.Name = string(bytes.TrimSpace(n.Title.Bytes(source)))
 					}
 					if link.Name == "" {
 						text, ok := n.FirstChild().(*ast.Text)
 						if ok {
-							link.Name = string(bytes.TrimSpace(text.Value(source)))
+							link.Name = string(bytes.TrimSpace(text.Value.Bytes(source)))
 						}
 					}
 					result = append(result, link)
@@ -130,7 +130,7 @@ func CopyWithRelativePathPrefix(
 	written := 0
 	err = ast.Walk(
 		attachmentsSniffer.Parse(
-			text.NewReader(source),
+			source,
 		),
 		ast.Walker(func(n ast.Node, entering bool) (_ ast.WalkStatus, err error) {
 			if entering {
@@ -139,14 +139,11 @@ func CopyWithRelativePathPrefix(
 					if n.Reference != nil {
 						return ast.WalkContinue, nil
 					}
-					p := bytes.TrimSpace(n.Destination)
+					p := bytes.TrimSpace(n.Destination.Bytes(source))
 					if !media.IsPathLocalBytes(p) {
 						return ast.WalkContinue, nil
 					}
-					index := n.Pos() + 3
-					if n.FirstChild() != nil {
-						index += len(n.FirstChild().(*ast.Text).Value(source))
-					}
+					index := n.Destination.Index().Start
 					if _, err = w.Write(source[written:index]); err != nil {
 						return ast.WalkStop, err
 					}
@@ -156,19 +153,16 @@ func CopyWithRelativePathPrefix(
 					))); err != nil {
 						return ast.WalkStop, err
 					}
-					written = index + len(n.Destination)
+					written = n.Destination.Index().Stop
 				case *ast.Image:
 					if n.Reference != nil {
 						return ast.WalkContinue, nil
 					}
-					p := bytes.TrimSpace(n.Destination)
+					p := bytes.TrimSpace(n.Destination.Bytes(source))
 					if !media.IsPathLocalBytes(p) {
 						return ast.WalkContinue, nil
 					}
-					index := n.Pos() + 4
-					if n.FirstChild() != nil {
-						index += len(n.FirstChild().(*ast.Text).Value(source))
-					}
+					index := n.Destination.Index().Start
 					if _, err = w.Write(source[written:index]); err != nil {
 						return ast.WalkStop, err
 					}
@@ -178,23 +172,13 @@ func CopyWithRelativePathPrefix(
 					))); err != nil {
 						return ast.WalkStop, err
 					}
-					written = index + len(n.Destination)
+					written = n.Destination.Index().Stop
 				case *ast.LinkReferenceDefinition:
-					p := bytes.TrimSpace(n.Destination)
+					p := bytes.TrimSpace(n.Destination.Bytes(source))
 					if !media.IsPathLocalBytes(p) {
 						return ast.WalkContinue, nil
 					}
-					index := n.Pos() + 3 + len(n.Label)
-
-				drainWhiteSpace:
-					for ; index < len(source); index++ {
-						switch source[index] {
-						case ' ', '\t', '\n', '\r':
-							continue
-						default:
-							break drainWhiteSpace
-						}
-					}
+					index := n.Destination.Index().Start
 					if _, err = w.Write(source[written:index]); err != nil {
 						return ast.WalkStop, err
 					}
@@ -204,7 +188,7 @@ func CopyWithRelativePathPrefix(
 					))); err != nil {
 						return ast.WalkStop, err
 					}
-					written = index + len(n.Destination)
+					written = n.Destination.Index().Stop
 				}
 			}
 			return ast.WalkContinue, nil

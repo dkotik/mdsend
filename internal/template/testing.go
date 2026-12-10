@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,6 @@ import (
 	"github.com/dkotik/mdsend/address"
 	"github.com/dkotik/mdsend/header"
 	"github.com/sebdah/goldie/v2"
-	"golang.org/x/exp/slices"
 )
 
 func NewLetterTest(

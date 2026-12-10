@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/renderer"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/renderer"
 )
 
 type executable interface {
@@ -25,7 +25,7 @@ func renderTemplate(t executable, data any) (_ string, err error) {
 }
 
 func renderMarkdown(
-	r renderer.Renderer,
+	r renderer.Renderer[io.Writer],
 	source []byte,
 	tree ast.Node,
 ) (_ string, err error) {

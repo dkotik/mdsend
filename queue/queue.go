@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"iter"
 	"time"
+	"uuid"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/dkotik/mdsend"
-	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -84,7 +84,7 @@ func NewSender(s mdsend.Mailer) message.HandlerFunc {
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal confirmation: %w", err)
 		}
-		return []*message.Message{message.NewMessage(uuid.NewString(), confirmationBytes)}, nil
+		return []*message.Message{message.NewMessage(uuid.NewV4().String(), confirmationBytes)}, nil
 	}
 }
 

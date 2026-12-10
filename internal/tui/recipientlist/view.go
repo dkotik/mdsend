@@ -5,6 +5,7 @@ import (
 	"log"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/dkotik/mdsend/internal/tui/scroll"
 )
 
@@ -70,6 +71,6 @@ func (m *Model) Render() (result []string) {
 	return
 }
 
-func (m Model) View() string {
-	return strings.Join(m.Render(), "\n")
+func (m Model) View() tea.View {
+	return tea.NewView(strings.Join(m.Render(), "\n"))
 }

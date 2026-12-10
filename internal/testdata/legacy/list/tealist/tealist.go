@@ -1,12 +1,12 @@
 /*
-Package tealist provides a [bubbletea.Model] for [list.List].
+Package tealist provides a [tea.Model] for [list.List].
 */
 package tealist
 
 import (
 	"github.com/dkotik/mdsend/list"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // TODO: check out https://github.com/charmbracelet/huh forms
@@ -23,6 +23,6 @@ func (l *List) Update(tea.Msg) (tea.Model, tea.Cmd) {
 	return l, nil
 }
 
-func (l *List) View() string {
-	return "list"
+func (l *List) View() tea.View {
+	return tea.NewView("list")
 }

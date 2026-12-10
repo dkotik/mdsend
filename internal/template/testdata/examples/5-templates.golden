@@ -28,7 +28,7 @@ Template execution context contains the following fields:
 
 
 HTML or PlainText
--------
+-----------------
 
 Lets insert a centered large text title at the top of this letter:
 
@@ -40,14 +40,14 @@ Example Message For Full Name
 
 
 Template Functions
---------
+------------------
 
 
 - **skipMessageIfTrue:** skip current recipient is the argument to this function call evaluates to an unempty value.
 
 
 Reify Templates
------
+---------------
 
 Special `reify` function prints and stores the output of a named `Golang` blockor template. Calling `reify` again on the same template, printsthe initial output. Each recipient starts with an empty output cache.
 

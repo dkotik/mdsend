@@ -10,7 +10,6 @@ import (
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/address"
 	"github.com/dkotik/mdsend/header"
-	"github.com/yuin/goldmark/text"
 )
 
 var buffers = sync.Pool{
@@ -86,7 +85,7 @@ func (t *tmpl) RenderLetterForRecipient(recipient map[string]any) (m mdsend.Mess
 		return m, fmt.Errorf("unable to render text template: %w", err)
 	}
 	source := sourceBuffer.Bytes()
-	tree := t.ContentParser.Parse(text.NewReader(source))
+	tree := t.ContentParser.Parse(source)
 	if err = t.RendererForText.Render(b, source, tree); err != nil {
 		return m, fmt.Errorf("unable to render text: %w", err)
 	}
@@ -99,7 +98,7 @@ func (t *tmpl) RenderLetterForRecipient(recipient map[string]any) (m mdsend.Mess
 		return m, fmt.Errorf("unable to render text template: %w", err)
 	}
 	source = sourceBuffer.Bytes()
-	tree = t.ContentParser.Parse(text.NewReader(source))
+	tree = t.ContentParser.Parse(source)
 	if err = t.RendererForHTML.Render(b, source, tree); err != nil {
 		return m, fmt.Errorf("unable to render HTML: %w", err)
 	}

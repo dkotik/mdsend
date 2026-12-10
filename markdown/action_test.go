@@ -7,8 +7,7 @@ import (
 	"testing"
 
 	"github.com/sebdah/goldie/v2"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
 )
 
 func TestActionParsingAndRendering(t *testing.T) {
@@ -17,14 +16,14 @@ func TestActionParsingAndRendering(t *testing.T) {
 		t.Fatal(err)
 	}
 	parser := NewParser(DefaultLightTheme)
-	document := parser.Parse(text.NewReader(data))
+	document := parser.Parse(data)
 
 	expectActions := 3
 	foundActions := 0
 	if err = ast.Walk(document, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering == true && n.Kind() == KindActionButton {
 			n := n.(*ActionButtonNode)
-			t.Log("action:", string(n.Link.Destination), string(n.Link.Title))
+			t.Log("action:", n.Link.Destination.Value(data), n.Link.Title.Value(data))
 			foundActions++
 		}
 		return ast.WalkContinue, nil

@@ -9,7 +9,7 @@ import (
 
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/queue"
-	"github.com/resendlabs/resend-go"
+	"github.com/resend/resend-go/v4"
 )
 
 const (
@@ -61,14 +61,16 @@ type sender struct {
 // SendMail queues one message to one recipient.
 func (s sender) SendMail(ctx context.Context, m mdsend.Message) (_ string, err error) {
 	// TODO: this could be cached by wrapping the queue?
-	attachments := make([]resend.Attachment, 0)
+	attachments := make([]*resend.Attachment, 0)
 	for attachment, err := range s.Queue.ListAttachments(ctx, m.LetterID) {
 		if err != nil {
 			return "", err
 		}
-		attachments = append(attachments, resend.Attachment{
-			Filename: attachment.Name,
-			Content:  string(attachment.Content),
+		attachments = append(attachments, &resend.Attachment{
+			Filename:    attachment.Name,
+			Content:     attachment.Content,
+			ContentType: attachment.ContentType,
+			ContentId:   attachment.ContentID,
 		})
 	}
 
@@ -78,7 +80,6 @@ func (s sender) SendMail(ctx context.Context, m mdsend.Message) (_ string, err e
 	for _, header := range m.Headers {
 		headers[header.Name] = header.Value
 	}
-	headers["Resend-Idempotency-Key"] = m.SeedKey
 
 	request := &resend.SendEmailRequest{
 		From:    m.From.String(),
@@ -92,7 +93,9 @@ func (s sender) SendMail(ctx context.Context, m mdsend.Message) (_ string, err e
 		Attachments: attachments,
 	}
 
-	response, err := s.Client.Emails.Send(request)
+	response, err := s.Client.Emails.SendWithOptions(ctx, request, &resend.SendEmailOptions{
+		IdempotencyKey: m.ID,
+	})
 	if err != nil {
 		return "", err
 	}

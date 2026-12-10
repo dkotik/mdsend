@@ -9,7 +9,7 @@ import (
 
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/queue"
-	mailgun "github.com/mailgun/mailgun-go/v4"
+	mailgun "github.com/mailgun/mailgun-go/v5"
 )
 
 const (
@@ -55,19 +55,23 @@ func New(config Configuration) (mdsend.Mailer, error) {
 	}
 	if config.TestMode {
 		return mailgunSender{
-			MailgunImpl: mailgun.NewMailgun(config.Domain, config.APIKey),
-			Buffer:      bytes.NewBuffer(nil),
+			Client: mailgun.NewMailgun(config.APIKey),
+			Domain: config.Domain,
+			Queue:  config.Queue,
+			Buffer: bytes.NewBuffer(nil),
 		}.TestMode(), nil
 	}
 	return mailgunSender{
-		MailgunImpl: mailgun.NewMailgun(config.Domain, config.APIKey),
-		Queue:       config.Queue,
-		Buffer:      bytes.NewBuffer(nil),
+		Client: mailgun.NewMailgun(config.APIKey),
+		Domain: config.Domain,
+		Queue:  config.Queue,
+		Buffer: bytes.NewBuffer(nil),
 	}, nil
 }
 
 type mailgunSender struct {
-	*mailgun.MailgunImpl
+	*mailgun.Client
+	Domain string
 	Queue  queue.Queue
 	Buffer *bytes.Buffer
 }
@@ -79,15 +83,17 @@ func (s mailgunSender) SendMail(ctx context.Context, m mdsend.Message) (_ string
 	if err != nil {
 		return "", err
 	}
-	_, id, err := s.MailgunImpl.Send(ctx, msg)
-	return id, err
+	response, err := s.Client.Send(ctx, msg)
+	return response.ID, err
 }
 
 func (s mailgunSender) TestMode() mdsend.Mailer {
 	return mailgunTestSender{
 		mailgunSender{
-			MailgunImpl: s.MailgunImpl,
-			Buffer:      s.Buffer,
+			Client: s.Client,
+			Domain: s.Domain,
+			Queue:  s.Queue,
+			Buffer: s.Buffer,
 		},
 	}
 }
@@ -103,6 +109,6 @@ func (s mailgunTestSender) SendMail(ctx context.Context, d mdsend.Message) (_ st
 		return "", err
 	}
 	message.EnableTestMode()
-	_, id, err := s.MailgunImpl.Send(ctx, message)
-	return id, err
+	response, err := s.Client.Send(ctx, message)
+	return response.ID, err
 }

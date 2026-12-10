@@ -2,6 +2,8 @@ package template
 
 import (
 	"bytes"
+	htmltemplate "html/template"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -10,6 +12,47 @@ import (
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/address"
 )
+
+func TestReifyCache(t *testing.T) {
+	tests := []struct {
+		name  string
+		wait  time.Duration
+		reset bool
+		want  string
+	}{
+		{name: "cached within render", wait: time.Second, want: "1"},
+		{name: "reset between recipients", reset: true, want: "2"},
+		{name: "expired value is refreshed", wait: 25 * time.Hour, want: "2"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			realStart := time.Now()
+			synctest.Test(t, func(t *testing.T) {
+				// hot's monotonic epoch is initialized outside the synctest bubble.
+				if elapsed := time.Since(realStart); elapsed < 0 {
+					time.Sleep(-elapsed + time.Second)
+				}
+				calls := 0
+				tmpl := &tmpl{HTML: htmltemplate.Must(htmltemplate.New("").Funcs(htmltemplate.FuncMap{
+					"next": func() string {
+						calls++
+						return strconv.Itoa(calls)
+					},
+				}).Parse(`{{ define "token" }}{{ next }}{{ end }}`))}
+				if got, err := tmpl.Reify("token"); err != nil || got != "1" {
+					t.Fatalf("first Reify = %q, %v; want 1, nil", got, err)
+				}
+				time.Sleep(tt.wait)
+				if tt.reset {
+					tmpl.Reset()
+				}
+				if got, err := tmpl.Reify("token"); err != nil || got != tt.want {
+					t.Fatalf("second Reify = %q, %v; want %q, nil", got, err, tt.want)
+				}
+			})
+		})
+	}
+}
 
 func TestReifyTemplate(t *testing.T) {
 	template, err := New(mdsend.Letter{

@@ -1,19 +1,20 @@
 package markdown
 
 import (
+	"io"
 	"strings"
 
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/renderer/html"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 func getImageAltText(source []byte, img *ast.Image) string {
 	b := strings.Builder{}
 	for c := img.FirstChild(); c != nil; c = c.NextSibling() {
 		if textNode, ok := c.(*ast.Text); ok {
-			_, _ = b.Write(textNode.Segment.Value(source))
+			_, _ = b.Write(textNode.Value.Bytes(source))
 		}
 	}
 	return b.String()
@@ -23,18 +24,15 @@ type imageRenderer struct {
 	attachmentProvider func(source string) (contentID string, err error)
 }
 
-func (i *imageRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(ast.KindImage, i.renderImage)
-}
-
-func (i *imageRenderer) renderImage(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (i *imageRenderer) renderImage(writer io.Writer, source []byte, node ast.Node, entering bool, rc renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
+	w := html.ContextHTMLWriter(rc)
 	n := node.(*ast.Image)
 	_, _ = w.WriteString("<img src=\"cid:")
 
-	contentID, err := i.attachmentProvider(string(n.Destination))
+	contentID, err := i.attachmentProvider(n.Destination.Value(source))
 	if err != nil {
 		return ast.WalkSkipChildren, err
 	}
@@ -45,19 +43,19 @@ func (i *imageRenderer) renderImage(w util.BufWriter, source []byte, node ast.No
 		fc, ok := n.FirstChild().(*ast.Text)
 		if ok {
 			_, _ = w.WriteString(`" alt="`)
-			_, _ = w.Write(util.EscapeHTML(fc.Value(source)))
+			_, _ = w.Write(util.EscapeHTML(fc.Value.Bytes(source)))
 		}
 	}
 	_ = w.WriteByte('"')
 
-	if n.Title != nil {
+	if !n.Title.IsEmpty() {
 		_, _ = w.WriteString(` title="`)
-		_, _ = w.Write(util.EscapeHTML(n.Title))
+		_, _ = w.Write(util.EscapeHTML(n.Title.Bytes(source)))
 		// r.Writer.Write(w, n.Title)
 		_ = w.WriteByte('"')
 	}
 	if n.Attributes() != nil {
-		html.RenderAttributes(w, n, html.ImageAttributeFilter)
+		html.RenderAttributes(w, source, n, html.ImageAttributeFilter, rc)
 	}
 	_, _ = w.WriteString(" />")
 	return ast.WalkSkipChildren, nil

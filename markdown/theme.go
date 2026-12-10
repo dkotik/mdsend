@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/text"
 )
 
 var (
@@ -291,19 +291,10 @@ func (t Theme) Transform(node *ast.Document, reader text.Reader, pc parser.Conte
 	}
 }
 
-var styleAttributeName = []byte(`style`)
+const styleAttributeName = "style"
 
 func ApplyStyle(n ast.Node, style string) {
-	currentRaw, ok := n.Attribute(styleAttributeName)
-	if ok {
-		switch currentRaw := currentRaw.(type) {
-		case nil:
-		case string:
-			n.SetAttribute(styleAttributeName, currentRaw+style)
-		default:
-		}
-	}
-	n.SetAttribute(styleAttributeName, style)
+	n.SetAttribute(styleAttributeName, text.NewMultiLineValueFromString(style, text.IdentityDecoder))
 }
 
 var validNamedColors = map[string]string{
@@ -459,7 +450,7 @@ var validNamedColors = map[string]string{
 }
 
 func IsValidFontFamily(ff string) bool {
-	for _, f := range strings.Split(ff, ",") {
+	for f := range strings.SplitSeq(ff, ",") {
 		f = strings.TrimSpace(f)
 		if f == "" {
 			return false

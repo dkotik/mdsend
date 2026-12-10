@@ -93,10 +93,7 @@ func (w *lineWrapper) Write(p []byte) (int, error) {
 			lineSize = LineLengthLimit
 		}
 		// Calculate the end of the chunk offset
-		end := i + lineSize
-		if end > len(p) {
-			end = len(p)
-		}
+		end := min(i+lineSize, len(p))
 		// Slice chunk out of p
 		chunk := p[i:end]
 		// Increment the amount wrote so far by the chunk size

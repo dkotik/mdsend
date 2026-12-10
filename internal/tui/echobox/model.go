@@ -3,8 +3,8 @@ package echobox
 import (
 	"github.com/dkotik/mdsend/internal/tui/scroll"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type (
@@ -38,14 +38,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.lines = nil
 			m.messagesToLines(m.messages)
 			if l := len(m.lines) - m.height; m.cursor > l {
-				if l < 0 {
-					m.cursor = 0
-				} else {
-					m.cursor = l // shrunk buffer
-				}
+				m.cursor = max(l,
+					// shrunk buffer
+					0)
 			}
 		}
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "ctrl+c", "q", "esc":
 			return m, tea.Quit

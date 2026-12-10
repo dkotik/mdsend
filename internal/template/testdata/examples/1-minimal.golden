@@ -22,7 +22,7 @@ mdsend 1-minimal.md
 
 
 Separate Queuing
---------
+----------------
 
 The `continue` command will resume delivery of anyremaining queued messages. Messages can added to thequeue with a separate command:
 
@@ -38,7 +38,7 @@ mdsend continue --forever
 
 
 Command Line Flags
-------------
+------------------
 
 
 - `--queue`: change database where the messages are stored.
@@ -50,7 +50,7 @@ Command Line Flags
 
 
 Sample Content
-======
+==============
 
 > A Markdown file requires valid from, to, and subject fieldsin the frontmatter.
 

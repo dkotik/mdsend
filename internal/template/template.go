@@ -4,17 +4,19 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"net/mail"
 	"path"
 	"strings"
 	ttemplate "text/template"
+	"uuid"
 
 	"github.com/dkotik/mdsend"
 	"github.com/dkotik/mdsend/internal"
 	"github.com/dkotik/mdsend/markdown"
-	"github.com/google/uuid"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
+	"github.com/samber/hot"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
 )
 
 type Template interface {
@@ -29,10 +31,10 @@ type tmpl struct {
 	Subject             *ttemplate.Template
 	Text                *template.Template
 	HTML                *template.Template
-	ReifiedCache        map[string]string
+	ReifiedCache        *hot.HotCache[string, string]
 	ContentParser       parser.Parser
-	RendererForText     renderer.Renderer
-	RendererForHTML     renderer.Renderer
+	RendererForText     renderer.Renderer[io.Writer]
+	RendererForHTML     renderer.Renderer[io.Writer]
 	IdentifierGenerator mdsend.IdentifierGenerator
 
 	// mu      *sync.Mutex
@@ -42,8 +44,8 @@ type tmpl struct {
 type Options struct {
 	IdentifierGenerator mdsend.IdentifierGenerator
 	ContentParser       parser.Parser
-	RendererForText     renderer.Renderer
-	RendererForHTML     renderer.Renderer
+	RendererForText     renderer.Renderer[io.Writer]
+	RendererForHTML     renderer.Renderer[io.Writer]
 	Frontmatter         map[string]any
 }
 
@@ -58,7 +60,7 @@ func New(
 	}
 	if options.IdentifierGenerator == nil {
 		options.IdentifierGenerator = mdsend.IdentifierGeneratorFunc(func() (string, error) {
-			return uuid.NewString(), nil
+			return uuid.NewV4().String(), nil
 		})
 	}
 	if options.ContentParser == nil {

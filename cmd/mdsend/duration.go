@@ -54,8 +54,7 @@ var (
 	}
 
 	flagFluctuate = &extendedDurationFlag{
-		Name:    `fluctuate`,
-		Aliases: []string{"f"},
-		Usage:   `The time fluctuation in delay between sending each electronic mail message.`,
+		Name:  `fluctuate`,
+		Usage: `The time fluctuation in delay between sending each electronic mail message.`,
 	}
 )

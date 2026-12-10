@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"github.com/dkotik/mdsend/markdown"
-	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/v2/parser"
 	"golang.org/x/net/html"
 )
 
@@ -98,7 +98,7 @@ func inlineMarkdownAttachments(
 
 	for _, imgDestination := range index {
 		content = append(content, source[cutoff:imgDestination.LocationAt]...)
-		cutoff = imgDestination.LocationAt + len(imgDestination.Location)
+		cutoff = imgDestination.LocationEnd
 
 		attachment := AttachmentSource{
 			Name:     imgDestination.Title,

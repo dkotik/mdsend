@@ -139,10 +139,8 @@ func TestQueue(q Queue) func(*testing.T) {
 
 			t.Run("there are no messages left over", IteratorIsEmpty(q.ListMessages(ctx, ChildCursor{
 				ParentID: l1.ID,
-				Cursor: Cursor{
-					ItemID: "",
-					Batch:  5,
-				},
+				ItemID:   "",
+				Batch:    5,
 			})))
 
 			t.Run("there are no attachments left over", IteratorIsEmpty(q.ListAttachments(ctx, l1.ID)))
@@ -182,10 +180,8 @@ func TestQueue(q Queue) func(*testing.T) {
 		l1messages := make([]mdsend.Message, 0, 1)
 		for l1message, err := range q.ListMessages(ctx, ChildCursor{
 			ParentID: l1.ID,
-			Cursor: Cursor{
-				ItemID: "",
-				Batch:  1,
-			},
+			ItemID:   "",
+			Batch:    1,
 		}) {
 			if err != nil {
 				t.Fatal("unable to list messages for first letter:", err)
@@ -220,10 +216,8 @@ func TestQueue(q Queue) func(*testing.T) {
 		l1messages = l1messages[:0]
 		for l1message, err := range q.ListMessages(ctx, ChildCursor{
 			ParentID: l1.ID,
-			Cursor: Cursor{
-				ItemID: "",
-				Batch:  -1,
-			},
+			ItemID:   "",
+			Batch:    -1,
 		}) {
 			if err != nil {
 				t.Fatal("unable to list messages for first letter:", err)
@@ -251,10 +245,8 @@ func TestQueue(q Queue) func(*testing.T) {
 
 			t.Run("there are no messages left over", IteratorIsEmpty(q.ListMessages(ctx, ChildCursor{
 				ParentID: l2.ID,
-				Cursor: Cursor{
-					ItemID: "",
-					Batch:  5,
-				},
+				ItemID:   "",
+				Batch:    5,
 			})))
 
 			t.Run("there are no attachments left over", IteratorIsEmpty(q.ListAttachments(ctx, l2.ID)))

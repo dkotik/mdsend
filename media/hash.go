@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/btcsuite/btcd/btcutil/base58"
 	"github.com/cespare/xxhash/v2"
+	"github.com/mr-tron/base58"
 )
 
 func DeterministicHashStringOf(data []byte) string {

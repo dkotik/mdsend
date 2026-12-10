@@ -1,3 +1,4 @@
+// Package internal provides shared helpers and test fixtures for mdsend.
 package internal
 
 import (

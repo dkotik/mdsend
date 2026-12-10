@@ -7,8 +7,7 @@ import (
 	"testing"
 
 	"github.com/dkotik/mdsend/markdown"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
 	"golang.org/x/net/html"
 )
 
@@ -56,6 +55,37 @@ func TestInlineAttachmentInjectionToTemplate(t *testing.T) {
 	}
 }
 
+func TestInlineMarkdownAttachmentSourceRanges(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, source, location, want string
+	}{
+		{"inline", `before ![alt](old.png "title") after`, "old.png", `before ![alt](new.png "title") after`},
+		{"escaped destination", `![alt](old\(image\).png) tail`, "old(image).png", `![alt](new.png) tail`},
+		{"angle destination", `![alt](<old image.png> "title") tail`, "old image.png", `![alt](<new.png> "title") tail`},
+		{"entity destination", `![alt](old&amp;image.png) tail`, "old&image.png", `![alt](new.png) tail`},
+		{"reference", "[ref]: old\\(image\\).png \"title\"\n\n![alt][ref]", "old(image).png", "[ref]: new.png \"title\"\n\n![alt][ref]"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			calls := 0
+			got, err := inlineMarkdownAttachments(markdown.NewParser(markdown.Theme{}), []byte(tc.source), func(a AttachmentSource) (string, error) {
+				calls++
+				if a.Location != tc.location {
+					t.Errorf("location = %q, want %q", a.Location, tc.location)
+				}
+				return "new.png", nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if calls != 1 || got != tc.want {
+				t.Fatalf("calls = %d, result = %q; want one call and %q", calls, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestInlineMarkdownAttachments(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("markdown", "testdata", "inline.md"))
 	if err != nil {
@@ -92,14 +122,14 @@ func TestInlineMarkdownAttachments(t *testing.T) {
 		t.Error("dest should be ref3URL", destinations[2])
 	}
 
-	tree := parser.Parse(text.NewReader([]byte(result)))
+	tree := parser.Parse([]byte(result))
 	recovered := []string{}
 	err = ast.Walk(tree, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
 		if img, ok := n.(*ast.Image); ok {
-			d := string(img.Destination)
+			d := img.Destination.Value([]byte(result))
 			if d != "removed:"+destinations[len(recovered)]+"::" {
 				t.Errorf("expected %s, got %s", "removed:"+destinations[len(recovered)]+"::", d)
 			}

@@ -59,9 +59,7 @@ func TestQueue(t *testing.T) {
 	for _, letterID := range foundLetters {
 		for _, err = range q.ListMessages(ctx, queue.ChildCursor{
 			ParentID: letterID,
-			Cursor: queue.Cursor{
-				Batch: 100,
-			},
+			Batch:    100,
 		}) {
 			if err != nil {
 				t.Fatal("unable to query messages:", err)

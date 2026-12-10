@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"text/template"
 
-	"github.com/btcsuite/btcd/btcutil/base58"
+	"github.com/mr-tron/base58"
 )
 
 func NewUnsubscribeLinkTemplate(URL string) (*template.Template, error) {

@@ -17,7 +17,7 @@ import (
 	"github.com/dkotik/mdsend/markdown"
 	"github.com/dkotik/mdsend/media"
 	"github.com/pelletier/go-toml/v2"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func injectPathPrefix(

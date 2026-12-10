@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"html/template"
 	"strings"
+	"time"
+
+	"github.com/samber/hot"
 )
 
 // func (t *tmpl) Lookup(templateName string) bool {
@@ -37,7 +40,10 @@ func (t *tmpl) Reify(templateName string) (v string, err error) {
 	if templateName == "" {
 		return "", errors.New("reify function requires a template name")
 	}
-	v, ok := t.ReifiedCache[templateName]
+	if t.ReifiedCache == nil {
+		t.Reset()
+	}
+	v, ok := t.ReifiedCache.MustGet(templateName)
 	if ok {
 		return v, nil
 	}
@@ -46,10 +52,18 @@ func (t *tmpl) Reify(templateName string) (v string, err error) {
 		return "", fmt.Errorf("unable to execute template %q: %w", templateName, err)
 	}
 	v = string(raw)
-	t.ReifiedCache[templateName] = v
+	t.ReifiedCache.Set(templateName, v)
 	return v, nil
 }
 
 func (t *tmpl) Reset() {
-	t.ReifiedCache = make(map[string]string)
+	if t.ReifiedCache != nil {
+		t.ReifiedCache.Purge()
+		return
+	}
+	// Keep every named template for the render; eviction must not change reified values.
+	t.ReifiedCache = hot.NewHotCache[string, string](hot.LRU, max(1, len(t.HTML.Templates()))).
+		WithTTL(24*time.Hour).
+		WithJitter(1, time.Hour).
+		Build()
 }

@@ -229,8 +229,8 @@ func (loader loader) Validate(ctx context.Context, p string) iter.Seq[Validation
 			} else {
 				for _, header := range headers {
 					if header.Name == "List-Unsubscribe" {
-						options := strings.Split(header.Value, ",")
-						for _, header := range options {
+						options := strings.SplitSeq(header.Value, ",")
+						for header := range options {
 							header = strings.TrimSpace(header)
 							if header == "" {
 								v = v.withWarning(&i18n.LocalizeConfig{

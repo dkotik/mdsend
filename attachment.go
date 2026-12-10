@@ -10,9 +10,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/btcsuite/btcd/btcutil/base58"
 	"github.com/cespare/xxhash/v2"
 	"github.com/dkotik/mdsend/media"
+	"github.com/mr-tron/base58"
 )
 
 var _ slog.LogValuer = (*Attachment)(nil)

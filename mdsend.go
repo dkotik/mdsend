@@ -12,7 +12,7 @@ import (
 	"github.com/dkotik/mdsend/markdown"
 	"github.com/dkotik/mdsend/media"
 	"github.com/oklog/ulid/v2"
-	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/v2/parser"
 )
 
 type FileReadError struct {

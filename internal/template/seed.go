@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"html/template"
 
-	"github.com/btcsuite/btcd/btcutil/base58"
 	"github.com/cespare/xxhash/v2"
 	"github.com/dkotik/mdsend"
+	"github.com/mr-tron/base58"
 )
 
 const DefaultSeedTemplate = "{{ .Frontmatter.subject }}||{{ .Content }}"
