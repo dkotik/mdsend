@@ -64,6 +64,9 @@ func (w Writer) Write(
 			if _, err = io.Copy(encoder, bytes.NewReader(attachment.Content)); err != nil {
 				return err
 			}
+			if err = encoder.Close(); err != nil {
+				return err
+			}
 			attachments = append(attachments, cachedAttachment{
 				Name:        attachment.Name,
 				Hash:        attachment.Hash,

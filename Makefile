@@ -15,8 +15,8 @@ short:
 	@date +"[ %T ]"
 live:
 	@clear
-	# @rm mailer/smtp/testdata/live_test.lock
-	# @rm mailer/mailgun/testdata/live_test.lock
+	@#rm mailer/smtp/testdata/live_test.lock
+	@#rm mailer/mailgun/testdata/live_test.lock
 	@cd mailer && go test ./... -v -count=1
 build:
 	goreleaser release --snapshot --clean
