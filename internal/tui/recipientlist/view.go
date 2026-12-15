@@ -58,9 +58,12 @@ func (m *Model) Render() (result []string) {
 	}
 
 	if m.showControls {
-		cutoff := m.width + 1
-		scrolled := int(float32(m.cursor)/float32(m.cursorMaximum)*float32(m.height)) - 1
+		scrolled := 0
+		if m.cursorMaximum > 0 {
+			scrolled = int(float32(m.cursor)/float32(m.cursorMaximum)*float32(m.height)) - 1
+		}
 		for i := 0; i < m.height; i++ {
+			cutoff := min(m.width+1, len(result[i]))
 			if i == scrolled || i == 0 && scrolled < 1 {
 				result[i] = result[i][:cutoff] + scroll.DisplayBar
 			} else {

@@ -34,6 +34,42 @@ func TestModelView(t *testing.T) {
 	}
 }
 
+func TestModelViewportSizes(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name   string
+		height int
+	}{
+		{name: "content overflows viewport", height: 1},
+		{name: "content exactly fits viewport", height: 2},
+		{name: "content shorter than viewport", height: 4},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var model tea.Model = recipientlist.Model{
+				Recipients: []recipientlist.Recipient{{Name: "A", Address: "a@b"}},
+				Momentum:   scroll.NewMomentum(1, 0),
+			}
+			model, _ = model.Update(tea.WindowSizeMsg{Width: 12, Height: tt.height})
+			// Scrolling up at the top shows controls without changing the position.
+			model, _ = model.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+			lines := strings.Split(model.View().Content, "\n")
+			if len(lines) != tt.height {
+				t.Fatalf("rendered %d lines, want %d", len(lines), tt.height)
+			}
+			for i, line := range lines {
+				want := scroll.DisplayTrack
+				if i == 0 {
+					want = scroll.DisplayBar
+				}
+				if !strings.HasSuffix(line, want) {
+					t.Errorf("line %d = %q, want scrollbar suffix %q", i, line, want)
+				}
+			}
+		})
+	}
+}
+
 func TestModelKeys(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {

@@ -22,7 +22,10 @@ func (m *Model) messagesToLines(messages []EchoMsg) {
 func (m *Model) Render() []string {
 	window := min(m.cursor+m.height, len(m.lines))
 
-	scrolled := int(float32(m.cursor)/float32(len(m.lines)-m.height)*float32(m.height)) - 1
+	scrolled := 0
+	if maximum := len(m.lines) - m.height; maximum > 0 {
+		scrolled = int(float32(m.cursor)/float32(maximum)*float32(m.height)) - 1
+	}
 	result := make([]string, 0, m.height)
 	for i, line := range m.lines[m.cursor:window] {
 		if i == scrolled || i == 0 && scrolled < 1 {

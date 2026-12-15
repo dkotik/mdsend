@@ -40,6 +40,32 @@ func TestModelView(t *testing.T) {
 	}
 }
 
+func TestModelViewportSizes(t *testing.T) {
+	t.Parallel()
+	first := "one~~" + scroll.DisplayBar
+	second := "two~~" + scroll.DisplayTrack
+	for _, tt := range []struct {
+		name   string
+		height int
+		want   string
+	}{
+		{name: "zero height", height: 0},
+		{name: "content overflows viewport", height: 1, want: first},
+		{name: "content exactly fits viewport", height: 2, want: first + "\n" + second},
+		{name: "content shorter than viewport", height: 3, want: first + "\n" + second},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var model tea.Model = echobox.Model{}
+			model, _ = model.Update(tea.WindowSizeMsg{Width: 6, Height: tt.height})
+			model, _ = model.Update([]echobox.EchoMsg{{Message: "one\ntwo"}})
+			if got := model.View().Content; got != tt.want {
+				t.Fatalf("View().Content = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestModelKeys(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
