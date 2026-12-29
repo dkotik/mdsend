@@ -20,6 +20,10 @@ func TestHTMLCompatibility(t *testing.T) {
 		{"literal checkbox", "- [x] done", "<ul>\n<li style=\"\">[x] done</li>\n</ul>\n"},
 		{"reference-like footnote", "text[^a]\n\n[^a]: note", "<p style=\"\">text<a href=\"note\">^a</a></p>\n"},
 		{"literal definition list", "Term\n: definition", "<p style=\"\">Term\n: definition</p>\n"},
+		{"backslash line break", "first\\\nsecond", "<p style=\"\">first<br>\nsecond</p>\n"},
+		{"backslash line break with CRLF", "first\\\r\nsecond", "<p style=\"\">first<br>\nsecond</p>\n"},
+		{"escaped backslash before newline", "first\\\\\nsecond", "<p style=\"\">first\\\nsecond</p>\n"},
+		{"soft line break", "first\nsecond", "<p style=\"\">first\nsecond</p>\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
